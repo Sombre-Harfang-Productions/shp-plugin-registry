@@ -122,5 +122,6 @@
       "description": "Dynamic resonance suppressor — tame sibilance, harshness and resonant peaks (Soothe-style)",
       "icon_url": "https://raw.githubusercontent.com/Sombre-Harfang-Productions/shp-plugin-registry/main/icons/deharsh.png"
     }
-  ]
+  ],
+  "libraries": []
 }
