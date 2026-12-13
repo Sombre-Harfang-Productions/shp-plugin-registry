@@ -73,6 +73,42 @@ git push origin v0.1.1
 
 CI on the source repo (`runs-on: windows-2022`) builds the VST3, generates the versioned PDF manual from `MANUAL_FR.md`, and cross-publishes both as a Release on `shp-builds` tagged `<slug>-v0.1.1`. The manager sees the new version on its next Refresh.
 
+## Sample libraries (DecentSampler)
+
+Sample libraries are **not** on GitHub: they are private to the band and too big for Releases.
+They are served file by file from the VPS at `https://shp-libraries.gabtech.ca/<slug>/`
+(password-protected; user `shp`, password set in the manager's Settings), and listed here
+under a top-level `libraries` array (managers older than v0.2.0 ignore it):
+
+```jsonc
+"libraries": [
+  {
+    "id":          "shp.lib.cello",                                                  // unique, stable forever
+    "slug":        "shp-cello",                                                      // folder name on the server
+    "name":        "SHP Cello",                                                      // display name in the manager
+    "category":    "sample-library",
+    "index_url":   "https://shp-libraries.gabtech.ca/shp-cello/index.json",          // must be https://…/<slug>/index.json
+    "folder_name": "SHP Cello",                                                      // folder created in the member's libraries directory
+    "description": "Solo cello — sustains, pizz, spiccato"
+  }
+]
+```
+
+The manager downloads `index.json` (every file's path, size and sha256), then fetches **only
+missing or changed files**, resumes interrupted downloads, verifies each sha256, and removes
+files dropped from the library. Default install folder: `Documents\SHP Libraries\<folder_name>`.
+
+### Publishing a library
+
+1. Sync the library folder to the server's upload area (rclone ≥ 1.63 over SFTP, or rsync — never `--inplace`):
+   `shp-publish@shp-libraries.gabtech.ca:/srv/shp-libraries/upload/<slug>/` (SSH port 2222, key auth only).
+2. Publish it: `ssh -p 2222 shp-publish@shp-libraries.gabtech.ca shp-publish-library <slug> <version> --notes "What changed"`.
+   This hashes the upload, snapshots it (hard links, no extra disk) and swaps it live atomically.
+   Bump the version on every change: re-using the live version with different files is refused.
+3. First time only: add the entry above to `libraries` in `manifest.json` and push.
+
+Other commands: `shp-publish-library --list`, `shp-publish-library --unpublish <slug>`.
+
 ## PDF manuals
 
 The Node-based generator under `manuals/` is invoked by every plugin's release workflow to convert each plugin's `MANUAL_FR.md` into a paginated PDF. Each release on `shp-builds` carries both the `.zip` bundle and a `SHP.<Name>.-.Manual.v<version>.pdf` file (spaces in name → dots).

@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""shp-publish-library — publish an SHP sample library to the SHP Plugin Manager.
+
+Usage:
+    shp-publish-library <slug> <version> [--notes "What changed"] [--force]
+    shp-publish-library --list
+    shp-publish-library --unpublish <slug>
+
+Layout on the server:
+    /srv/shp-libraries/upload/<slug>/   the publisher syncs files here (rsync/rclone)
+    /srv/shp-libraries/public/<slug>/   what https://shp-libraries.gabtech.ca/<slug>/ serves
+    /srv/shp-libraries/.cache/<slug>.json   SHA-256 cache (size+mtime), so unchanged
+                                            samples are not re-read on every publish
+
+Publishing hashes upload/<slug>, builds a hard-linked snapshot of it (no extra disk
+space) with an index.json listing every file (path, size, sha256), then swaps it in
+place of public/<slug> in one rename. Members never see a half-uploaded library, and
+an interrupted upload changes nothing until the next publish.
+
+Ignored files: dotfiles/dot-folders anywhere, *.part / *.partial / *.tmp,
+Thumbs.db, desktop.ini, .DS_Store, and a root index.json.
+
+Publishing changed files under the version that is already live is refused (members
+would never be offered the update) unless --force is given.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+ROOT = os.environ.get("SHP_LIBRARIES_ROOT", "/srv/shp-libraries")
+UPLOAD = os.path.join(ROOT, "upload")
+PUBLIC = os.path.join(ROOT, "public")
+CACHE = os.path.join(ROOT, ".cache")
+BASE_URL = "https://shp-libraries.gabtech.ca"
+INDEX_NAME = "index.json"
+IGNORED_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
+IGNORED_SUFFIXES = (".part", ".partial", ".tmp")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$")
+
+
+def die(msg):
+    print(f"shp-publish-library: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_json_atomic(path, data, indent=1):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=indent)
+            f.write("\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def is_ignored(name):
+    low = name.lower()
+    return name.startswith(".") or low in IGNORED_NAMES or low.endswith(IGNORED_SUFFIXES)
+
+
+def scan(src, cache):
+    """Return (files, new_cache, hashed_count) for every publishable file under src."""
+    files, new_cache, hashed = [], {}, 0
+    for dirpath, dirnames, filenames in os.walk(src):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        for name in sorted(filenames):
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, src).replace(os.sep, "/")
+            if is_ignored(name) or rel == INDEX_NAME or os.path.islink(full):
+                continue
+            st = os.stat(full)
+            key = f"{st.st_size}:{st.st_mtime_ns}"
+            cached = cache.get(rel)
+            if cached and cached.get("key") == key:
+                digest = cached["sha256"]
+            else:
+                digest = sha256_of(full)
+                hashed += 1
+            new_cache[rel] = {"key": key, "sha256": digest}
+            files.append({"path": rel, "size": st.st_size, "sha256": digest})
+    return files, new_cache, hashed
+
+
+def list_libraries():
+    names = set()
+    for d in (UPLOAD, PUBLIC):
+        if os.path.isdir(d):
+            names |= {n for n in os.listdir(d) if not n.startswith(".")}
+    if not names:
+        print("(no libraries)")
+    for name in sorted(names):
+        idx = read_json(os.path.join(PUBLIC, name, INDEX_NAME))
+        if idx:
+            gb = idx.get("total_size", 0) / 1e9
+            print(f"{name:30} v{idx.get('version', '?'):10} {len(idx.get('files', [])):6} files "
+                  f"{gb:7.2f} GB   published {idx.get('generated_at', '?')}")
+        else:
+            print(f"{name:30} (uploaded, not published yet)")
+
+
+def unpublish(slug):
+    target = os.path.join(PUBLIC, slug)
+    if not os.path.isdir(target):
+        die(f"{slug} is not published")
+    trash = os.path.join(PUBLIC, f".{slug}.old")
+    shutil.rmtree(trash, ignore_errors=True)
+    os.rename(target, trash)
+    shutil.rmtree(trash, ignore_errors=True)
+    print(f"{slug} unpublished (upload/{slug} kept)")
+
+
+def publish(slug, version, notes, force):
+    src = os.path.join(UPLOAD, slug)
+    if not os.path.isdir(src):
+        die(f"{src} does not exist — upload the library there first")
+
+    os.makedirs(CACHE, exist_ok=True)
+    cache_path = os.path.join(CACHE, f"{slug}.json")
+    files, new_cache, hashed = scan(src, read_json(cache_path) or {})
+    if not files:
+        die(f"{src} contains no files")
+    total = sum(f["size"] for f in files)
+
+    live = read_json(os.path.join(PUBLIC, slug, INDEX_NAME))
+    if live and live.get("version") == version and not force:
+        def sig(fs):
+            return sorted((x["path"], x["sha256"]) for x in fs)
+        if sig(live.get("files", [])) != sig(files):
+            die(f"files changed but v{version} is already live — publish a new version "
+                f"(e.g. {_bump(version)}) or pass --force")
+
+    # Hard-linked snapshot of upload/<slug> (same filesystem: no data is copied).
+    os.makedirs(PUBLIC, exist_ok=True)
+    staging = os.path.join(PUBLIC, f".{slug}.new")
+    shutil.rmtree(staging, ignore_errors=True)
+    os.makedirs(staging)
+    for f in files:
+        dst = os.path.join(staging, f["path"])
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        os.link(os.path.join(src, f["path"]), dst)
+    subprocess.run(["chmod", "-R", "u+rwX,go+rX,go-w", staging], check=True)
+
+    index = {
+        "schema": 1,
+        "slug": slug,
+        "version": version,
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "total_size": total,
+        "notes": notes,
+        "files": files,
+    }
+    write_json_atomic(os.path.join(staging, INDEX_NAME), index)
+
+    # Swap in: public/<slug> -> .<slug>.old, .<slug>.new -> public/<slug>
+    target = os.path.join(PUBLIC, slug)
+    old = os.path.join(PUBLIC, f".{slug}.old")
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.isdir(target):
+        os.rename(target, old)
+    os.rename(staging, target)
+    shutil.rmtree(old, ignore_errors=True)
+
+    write_json_atomic(cache_path, new_cache, indent=None)
+
+    changed = ""
+    if live:
+        before = {x["path"]: x["sha256"] for x in live.get("files", [])}
+        now = {x["path"]: x["sha256"] for x in files}
+        added = sum(1 for p in now if p not in before)
+        modified = sum(1 for p in now if p in before and before[p] != now[p])
+        removed = sum(1 for p in before if p not in now)
+        changed = f" — vs v{live.get('version')}: {added} added, {modified} modified, {removed} removed"
+    print(f"Published {slug} v{version}: {len(files)} files, {total / 1e9:.2f} GB "
+          f"({hashed} hashed, {len(files) - hashed} from cache){changed}")
+    print(f"{BASE_URL}/{slug}/{INDEX_NAME}")
+
+
+def _bump(v):
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)", v)
+    return f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}" if m else "a new version"
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv == ["--list"]:
+        list_libraries()
+        return
+    if len(argv) == 2 and argv[0] == "--unpublish":
+        if not SLUG_RE.match(argv[1]):
+            die(f"invalid slug '{argv[1]}'")
+        unpublish(argv[1])
+        return
+
+    ap = argparse.ArgumentParser(prog="shp-publish-library",
+                                 description="Publish an SHP sample library (see --list, --unpublish <slug>).")
+    ap.add_argument("slug", help="library id: lowercase letters, digits, dashes (e.g. shp-cello)")
+    ap.add_argument("version", help="X.Y.Z — bump it on every change so members get the update")
+    ap.add_argument("--notes", default="", help="release notes shown in the manager (NOTES button)")
+    ap.add_argument("--force", action="store_true", help="allow changed files under the live version")
+    args = ap.parse_args(argv)
+
+    if not SLUG_RE.match(args.slug):
+        die(f"invalid slug '{args.slug}' (lowercase letters, digits, dashes)")
+    if not VERSION_RE.match(args.version):
+        die(f"invalid version '{args.version}' (expected X.Y.Z)")
+    publish(args.slug, args.version, args.notes, args.force)
+
+
+if __name__ == "__main__":
+    main()

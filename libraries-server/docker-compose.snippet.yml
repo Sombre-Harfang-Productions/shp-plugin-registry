@@ -1,0 +1,22 @@
+  # --- SHP Libraries — librairies DecentSampler pour le SHP Plugin Manager ----
+  # Sert /srv/shp-libraries/public/<slug>/ (fichiers + index.json) sur
+  # https://shp-libraries.gabtech.ca, protégé par mot de passe (user « shp »,
+  # hash dans ./shp-libraries/shp.htpasswd). Publication : utilisateur Linux
+  # `shp-publish` (clé SSH, port 2222) → rsync/rclone vers upload/<slug>/ puis `shp-publish-library <slug> <version>`.
+  shp-libraries:
+    image: nginx:alpine
+    container_name: shp-libraries
+    restart: unless-stopped
+    volumes:
+      - /srv/shp-libraries/public:/usr/share/nginx/html:ro
+      - ./shp-libraries/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./shp-libraries/shp.htpasswd:/etc/nginx/shp.htpasswd:ro
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.shp-libraries.rule=Host(`shp-libraries.${DOMAIN}`)"
+      - "traefik.http.routers.shp-libraries.entrypoints=websecure"
+      - "traefik.http.routers.shp-libraries.tls.certresolver=letsencrypt"
+      - "traefik.http.services.shp-libraries.loadbalancer.server.port=80"
+      - "com.centurylinklabs.watchtower.enable=true"
