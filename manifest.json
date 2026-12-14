@@ -123,5 +123,33 @@
       "icon_url": "https://raw.githubusercontent.com/Sombre-Harfang-Productions/shp-plugin-registry/main/icons/deharsh.png"
     }
   ],
-  "libraries": []
+  "libraries": [
+    {
+      "id": "shp.lib.lytany-synth",
+      "slug": "lytany-synth",
+      "name": "LYTANY - Synth",
+      "category": "sample-library",
+      "index_url": "https://shp-libraries.gabtech.ca/lytany-synth/index.json",
+      "folder_name": "LYTANY - Synth",
+      "description": "Decent Sampler dark brutalist synth — 3 analog-sampled presets"
+    },
+    {
+      "id": "shp.lib.lytany-sampler",
+      "slug": "lytany-sampler",
+      "name": "LYTANY - Sampler",
+      "category": "sample-library",
+      "index_url": "https://shp-libraries.gabtech.ca/lytany-sampler/index.json",
+      "folder_name": "LYTANY - Sampler",
+      "description": "Decent Sampler sound design library — Impact, Foley, Ambient, Mechanical & Brutalist Hybrid"
+    },
+    {
+      "id": "shp.lib.lytany-drums",
+      "slug": "lytany-drums",
+      "name": "LYTANY - Drums",
+      "category": "sample-library",
+      "index_url": "https://shp-libraries.gabtech.ca/lytany-drums/index.json",
+      "folder_name": "LYTANY - Drums",
+      "description": "Decent Sampler metal drum library — 4 real acoustic sessions (Wolf, VVulf, Veil, Terres)"
+    }
+  ]
 }
