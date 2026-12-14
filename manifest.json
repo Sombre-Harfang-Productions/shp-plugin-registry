@@ -161,6 +161,7 @@
       "github_repo": "Sombre-Harfang-Productions/shp-builds",
       "tag_prefix": "aimixingassistant-v",
       "asset_pattern": "shp-aimixingassistant-{version}.zip",
+      "install_dir": "C:\\SHP\\AIMixingAssistant",
       "description": "Claude Code skills for REAPER: double-guitar alignment, bass/lead/MIDI timing, drummer assistant, vocal balance, virtual singer"
     }
   ]
