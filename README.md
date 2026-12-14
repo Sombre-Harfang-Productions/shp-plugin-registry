@@ -119,15 +119,19 @@ files dropped from the library. Default install folder: `Documents\SHP Libraries
 
 Other commands: `shp-publish-library --list`, `shp-publish-library --unpublish <slug>`.
 
-## Claude Code skills
+## Agent skills (Claude Code, Gemini)
 
-Skills packages for [Claude Code](https://claude.com/claude-code) are listed under a top-level
+Skills packages for AI agents are listed under a top-level
 `skills` array (managers older than v0.2.2 ignore it). They are released on `shp-builds` like
 plugins, but the zip holds skill folders (each with a `SKILL.md`) instead of a `.vst3` bundle.
+The skills use the open Agent Skills `SKILL.md` format, so one package serves several agents.
 The manager copies every skill folder into `%USERPROFILE%\.claude\skills\<skill>` (or
-`%CLAUDE_CONFIG_DIR%\skills`), where Claude Code finds it, and copies the whole package into
+`%CLAUDE_CONFIG_DIR%\skills`), where [Claude Code](https://claude.com/claude-code) finds it, and, from
+v0.2.4, into `%USERPROFILE%\.agents\skills\<skill>`, the shared folder read by Google Antigravity and
+Gemini CLI. It then copies the whole package into
 `install_dir`: a common folder with the same path on every PC (`C:\SHP\AIMixingAssistant` for the
-mixing assistant), holding the shared `CLAUDE.md`, the skills' `work\` folder and per-PC `config\`.
+mixing assistant), holding the shared rules (`AGENTS.md`, imported by `CLAUDE.md` and `GEMINI.md`), the skills' `work\`
+folder and per-PC `config\`.
 Without `install_dir` (and in manager 0.2.2) the package goes to `%APPDATA%\SHP\manager\packages\<slug>`.
 
 Copies are merges: updates overwrite the package's files and delete only those dropped from the
@@ -149,7 +153,7 @@ config or anything the user added (lists kept in `.shp-installed-skills.txt` and
     "id":            "shp.aimixingassistant",                    // unique, stable forever
     "slug":          "aimixingassistant",                        // lowercase, digits, - and _ only
     "name":          "SHP AI Mixing Assistant",
-    "category":      "claude-skills",
+    "category":      "claude-skills",                            // historical value, kept for every agent
     "github_repo":   "Sombre-Harfang-Productions/shp-builds",
     "tag_prefix":    "aimixingassistant-v",                      // must be <slug>-v
     "asset_pattern": "shp-aimixingassistant-{version}.zip",      // zip of <package>/skills/<skill>/SKILL.md ...
