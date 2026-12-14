@@ -21,7 +21,7 @@ See `manifest.json` for the canonical list. Current entries:
 | `shp.atmos`             | `atmos`              | SHP Atmos                    | reverb |
 | `shp.deharsh`           | `deharsh`            | SHP Deharsh                  | dynamic-resonance-suppressor |
 
-Binary releases live in [`Sombre-Harfang-Productions/shp-builds`](https://github.com/Sombre-Harfang-Productions/shp-builds). DecentSampler sample libraries are listed below under [Sample libraries (DecentSampler)](#sample-libraries-decentsampler).
+Binary releases live in [`Sombre-Harfang-Productions/shp-builds`](https://github.com/Sombre-Harfang-Productions/shp-builds). DecentSampler sample libraries are listed below under [Sample libraries (DecentSampler)](#sample-libraries-decentsampler), Claude Code skills packages under [Claude Code skills](#claude-code-skills).
 
 ## Adding a new plugin
 
@@ -118,6 +118,42 @@ files dropped from the library. Default install folder: `Documents\SHP Libraries
 3. First time only: add the entry above to `libraries` in `manifest.json` and push.
 
 Other commands: `shp-publish-library --list`, `shp-publish-library --unpublish <slug>`.
+
+## Claude Code skills
+
+Skills packages for [Claude Code](https://claude.com/claude-code) are listed under a top-level
+`skills` array (managers older than v0.2.2 ignore it). They are released on `shp-builds` like
+plugins, but the zip holds skill folders (each with a `SKILL.md`) instead of a `.vst3` bundle.
+The manager copies every skill folder into `%USERPROFILE%\.claude\skills\<skill>` (or
+`%CLAUDE_CONFIG_DIR%\skills`), keeps a copy of the package in
+`%APPDATA%\SHP\manager\packages\<slug>`, and on uninstall removes exactly the skills it installed.
+Updates overwrite files without deleting the ones the user added.
+
+### Available skills packages
+
+| ID | Slug | Display name | Source repo (private) | Description |
+|---|---|---|---|---|
+| `shp.aimixingassistant` | `aimixingassistant` | SHP AI Mixing Assistant | [`shp-ai-mixing-assistant`](https://github.com/Sombre-Harfang-Productions/shp-ai-mixing-assistant) | REAPER skills: double-guitar alignment, bass/lead/MIDI timing, drummer assistant, vocal balance, virtual singer |
+
+### Skills schema
+
+```jsonc
+"skills": [
+  {
+    "id":            "shp.aimixingassistant",                    // unique, stable forever
+    "slug":          "aimixingassistant",                        // lowercase, digits, - and _ only
+    "name":          "SHP AI Mixing Assistant",
+    "category":      "claude-skills",
+    "github_repo":   "Sombre-Harfang-Productions/shp-builds",
+    "tag_prefix":    "aimixingassistant-v",                      // must be <slug>-v
+    "asset_pattern": "shp-aimixingassistant-{version}.zip",      // zip of <package>/skills/<skill>/SKILL.md ...
+    "description":   "..."
+  }
+]
+```
+
+Release: tag `vX.Y.Z` on the source repo; its CI packages the skills, builds the PDF manual
+(slug registered in `manuals/build.js`) and publishes `<slug>-vX.Y.Z` on `shp-builds`.
 
 ## PDF manuals
 

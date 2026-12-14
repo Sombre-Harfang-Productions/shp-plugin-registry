@@ -106,6 +106,13 @@ const pluginConfigs = {
     subtitle: 'NEURAL AMP MODELER / TONE3000 — RACK MOUNT SERIES',
     code: 'SHP-GR-RACK',
     sn: 'GR'
+  },
+  'aimixingassistant': {
+    title: 'AI Mixing<br/>Assistant',
+    fulltitle: 'AI MIXING ASSISTANT',
+    subtitle: 'CLAUDE CODE SKILLS FOR REAPER — RACK MOUNT SERIES',
+    code: 'SHP-AI-RACK',
+    sn: 'AI'
   }
 };
 
