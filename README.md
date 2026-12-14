@@ -122,3 +122,5 @@ Other commands: `shp-publish-library --list`, `shp-publish-library --unpublish <
 ## PDF manuals
 
 The Node-based generator under `manuals/` is invoked by every plugin's release workflow to convert each plugin's `MANUAL_FR.md` into a paginated PDF. Each release on `shp-builds` carries both the `.zip` bundle and a `SHP.<Name>.-.Manual.v<version>.pdf` file (spaces in name → dots).
+
+**How to write a manual** (structure, one-page-per-chapter limit, styled HTML components, local preview): see [`manuals/README.md`](manuals/README.md).
