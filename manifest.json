@@ -151,5 +151,17 @@
       "folder_name": "LYTANY - Drums",
       "description": "Decent Sampler metal drum library — 4 real acoustic sessions (Wolf, VVulf, Veil, Terres)"
     }
+  ],
+  "skills": [
+    {
+      "id": "shp.aimixingassistant",
+      "slug": "aimixingassistant",
+      "name": "SHP AI Mixing Assistant",
+      "category": "claude-skills",
+      "github_repo": "Sombre-Harfang-Productions/shp-builds",
+      "tag_prefix": "aimixingassistant-v",
+      "asset_pattern": "shp-aimixingassistant-{version}.zip",
+      "description": "Claude Code skills for REAPER: double-guitar alignment, bass/lead/MIDI timing, drummer assistant, vocal balance, virtual singer"
+    }
   ]
 }
