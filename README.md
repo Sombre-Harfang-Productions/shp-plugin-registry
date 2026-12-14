@@ -21,7 +21,7 @@ See `manifest.json` for the canonical list. Current entries:
 | `shp.atmos`             | `atmos`              | SHP Atmos                    | reverb |
 | `shp.deharsh`           | `deharsh`            | SHP Deharsh                  | dynamic-resonance-suppressor |
 
-Binary releases live in [`Sombre-Harfang-Productions/shp-builds`](https://github.com/Sombre-Harfang-Productions/shp-builds).
+Binary releases live in [`Sombre-Harfang-Productions/shp-builds`](https://github.com/Sombre-Harfang-Productions/shp-builds). DecentSampler sample libraries are listed below under [Sample libraries (DecentSampler)](#sample-libraries-decentsampler).
 
 ## Adding a new plugin
 
@@ -79,6 +79,16 @@ Sample libraries are **not** on GitHub: they are private to the band and too big
 They are served file by file from the VPS at `https://shp-libraries.gabtech.ca/<slug>/`
 (password-protected; user `shp`, password set in the manager's Settings), and listed here
 under a top-level `libraries` array (managers older than v0.2.0 ignore it):
+
+### Available sample libraries
+
+| ID | Slug | Display name | Folder | Description |
+|---|---|---|---|---|
+| `shp.lib.lytany-synth`   | `lytany-synth`   | LYTANY - Synth   | `LYTANY - Synth`   | Decent Sampler dark brutalist synth — 3 analog-sampled presets |
+| `shp.lib.lytany-sampler` | `lytany-sampler` | LYTANY - Sampler | `LYTANY - Sampler` | Decent Sampler sound design library — Impact, Foley, Ambient, Mechanical & Brutalist Hybrid |
+| `shp.lib.lytany-drums`   | `lytany-drums`   | LYTANY - Drums   | `LYTANY - Drums`   | Decent Sampler metal drum library — 4 real acoustic sessions (Wolf, VVulf, Veil, Terres) |
+
+### Library schema
 
 ```jsonc
 "libraries": [
