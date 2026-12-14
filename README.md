@@ -125,9 +125,15 @@ Skills packages for [Claude Code](https://claude.com/claude-code) are listed und
 `skills` array (managers older than v0.2.2 ignore it). They are released on `shp-builds` like
 plugins, but the zip holds skill folders (each with a `SKILL.md`) instead of a `.vst3` bundle.
 The manager copies every skill folder into `%USERPROFILE%\.claude\skills\<skill>` (or
-`%CLAUDE_CONFIG_DIR%\skills`), keeps a copy of the package in
-`%APPDATA%\SHP\manager\packages\<slug>`, and on uninstall removes exactly the skills it installed.
-Updates overwrite files without deleting the ones the user added.
+`%CLAUDE_CONFIG_DIR%\skills`), where Claude Code finds it, and copies the whole package into
+`install_dir`: a common folder with the same path on every PC (`C:\SHP\AIMixingAssistant` for the
+mixing assistant), holding the shared `CLAUDE.md`, the skills' `work\` folder and per-PC `config\`.
+Without `install_dir` (and in manager 0.2.2) the package goes to `%APPDATA%\SHP\manager\packages\<slug>`.
+
+Copies are merges: updates overwrite the package's files and delete only those dropped from the
+package; uninstall removes the skills and the files the package delivered, never work files,
+config or anything the user added (lists kept in `.shp-installed-skills.txt` and
+`.shp-package-files.txt` inside `install_dir`).
 
 ### Available skills packages
 
@@ -147,6 +153,7 @@ Updates overwrite files without deleting the ones the user added.
     "github_repo":   "Sombre-Harfang-Productions/shp-builds",
     "tag_prefix":    "aimixingassistant-v",                      // must be <slug>-v
     "asset_pattern": "shp-aimixingassistant-{version}.zip",      // zip of <package>/skills/<skill>/SKILL.md ...
+    "install_dir":   "C:\\SHP\\AIMixingAssistant",                 // optional (manager 0.2.3+): common folder for the package content
     "description":   "..."
   }
 ]
