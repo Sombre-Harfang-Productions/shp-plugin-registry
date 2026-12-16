@@ -143,7 +143,7 @@ config or anything the user added (lists kept in `.shp-installed-skills.txt` and
 
 | ID | Slug | Display name | Source repo (private) | Description |
 |---|---|---|---|---|
-| `shp.aimixingassistant` | `aimixingassistant` | SHP AI Mixing Assistant | [`shp-ai-mixing-assistant`](https://github.com/Sombre-Harfang-Productions/shp-ai-mixing-assistant) | REAPER skills: double-guitar alignment, bass/lead/MIDI timing, drummer assistant, vocal balance, virtual singer |
+| `shp.aimixingassistant` | `aimixingassistant` | SHP AI Mixing Assistant | [`shp-ai-mixing-assistant`](https://github.com/Sombre-Harfang-Productions/shp-ai-mixing-assistant) | REAPER skills: metal producer agent (raw song to master), double-guitar alignment, bass/lead/MIDI timing, drummer assistant, vocal balance, virtual singer |
 
 ### Skills schema
 
